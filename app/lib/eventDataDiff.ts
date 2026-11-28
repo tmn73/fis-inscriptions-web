@@ -28,36 +28,29 @@ export type EventDataDiffLabels = {
   deletedCompetition: string;
 };
 
-// Fields whose change should alert the user. Everything else (live results, published results, PDF flags,
-// jury...) is still listed in the update modal but never triggers the automatic warning.
+// Fields whose change should alert the user: days, discipline, place, gender and codex, plus a cancelled,
+// added or removed race. Everything else (times, comment, category, contact, live results, PDF flags, jury...)
+// is still listed in the update modal, under "other changes", but never triggers the automatic warning.
 const IMPORTANT_EVENT_FIELDS = new Set<string>([
-  "name",
   "place",
   "placeNationCode",
   "disciplineCode",
   "startDate",
   "endDate",
-  "comment",
-  "categoryCodes",
   "eventCodes",
   "genderCodes",
   "isCancelled",
 ]);
-const IMPORTANT_CONTACT_FIELDS = new Set<string>(["emailEntries", "emailGeneral"]);
+const IMPORTANT_CONTACT_FIELDS = new Set<string>();
 const IMPORTANT_COMPETITION_FIELDS = new Set<string>([
   "date",
-  "times",
-  "timeZone",
   "codex",
-  "status",
-  "categoryCode",
   "genderCode",
   "eventCode",
   "place",
-  "comment",
   "isCancelled",
 ]);
-const IMPORTANT_SCHEDULE_FIELDS = new Set<string>(["startTime", "status"]);
+const IMPORTANT_SCHEDULE_FIELDS = new Set<string>();
 
 // Training ("TRA") races are never stored on an inscription.
 export const filterOutTRA = (eventData: Competition): Competition => ({
@@ -207,9 +200,10 @@ export const computeEventDataDifferences = (
   const EVENT_SCOPE: EventDataDifferenceScope = {kind: "event", url: eventUrl(stored)};
 
   const formatValue = (value: unknown): string => {
-    if (value === null || value === undefined) return labels.notDefined;
+    // An empty value (no times yet, blank comment...) reads "Not defined" rather than nothing at all.
+    if (value === null || value === undefined || value === "") return labels.notDefined;
     if (typeof value === "boolean") return value ? labels.yes : labels.no;
-    if (Array.isArray(value)) return value.join(", ");
+    if (Array.isArray(value)) return value.length > 0 ? value.join(", ") : labels.notDefined;
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
   };

@@ -890,7 +890,9 @@
         "important": "Cambios importantes",
         "other": "Otros cambios ({count})",
         "noImportant": "Ningún cambio importante: solo cambiaron detalles menores (resultados en directo, PDF…).",
-        "viewOnFis": "Ver en el sitio de la FIS"
+        "viewOnFis": "Ver en el sitio de la FIS",
+        "before": "Antes",
+        "after": "Después"
       },
       "fields": {
         "id": "ID FIS",

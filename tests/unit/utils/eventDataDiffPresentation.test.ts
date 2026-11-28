@@ -88,12 +88,10 @@ describe("groupByImportance", () => {
     expect(important[0].changes).toEqual([
       {key: "startDate", label: "Date de début", oldValue: "19/11/2026", newValue: "18/11/2026"},
       {key: "endDate", label: "Date de fin", oldValue: "22/11/2026", newValue: "21/11/2026"},
-      {key: "comment", label: "Commentaire FIS", oldValue: "Non défini", newValue: "Check changes"},
     ]);
     expect(important[1]).toMatchObject({subtitle: "codex 5002"});
     expect(important[1].changes.map((c) => [c.label, c.oldValue, c.newValue])).toEqual([
       ["Date de la course", "20/11/2026", "18/11/2026"],
-      ["Commentaire FIS", "Non défini", "Replaces: 20.11.2026"],
     ]);
   });
 
@@ -124,5 +122,33 @@ describe("groupDifferences", () => {
       labels
     );
     expect(groups[0].changes[0].label).toBe("someNewFisField");
+  });
+});
+
+// Case reported on 28/11/2026: race times added by the FIS were shown as "Horaires : → 2026-12-02T08:30:00+00:00, …".
+describe("readable race times", () => {
+  it("shows start times as date then hours, the date written once when shared", () => {
+    expect(
+      formatChangeValue("times", "2026-12-02T08:30:00+00:00, 2026-12-02T10:45:00+00:00")
+    ).toBe("02/12/2026 08:30, 10:45");
+    expect(
+      formatChangeValue("times", "2026-12-02T08:30:00+00:00, 2026-12-03T09:00:00+00:00")
+    ).toBe("02/12/2026 08:30, 03/12/2026 09:00");
+    expect(formatChangeValue("schedule.startTime", "2026-12-02T08:30:00+00:00")).toBe(
+      "02/12/2026 08:30"
+    );
+    expect(formatChangeValue("times", "Non défini")).toBe("Non défini");
+  });
+
+  it("names an empty previous value instead of leaving it blank", () => {
+    const before = {id: 1, competitions: [race(1, {times: []})]} as any;
+    const after = {
+      id: 1,
+      competitions: [race(1, {times: ["2026-12-02T08:30:00+00:00", "2026-12-02T10:45:00+00:00"]})],
+    } as any;
+    const [group] = groupDifferences(computeEventDataDifferences(before, after, diffLabels), labels);
+    expect(group.changes).toEqual([
+      {key: "times", label: "Horaires", oldValue: "Non défini", newValue: "02/12/2026 08:30, 10:45"},
+    ]);
   });
 });

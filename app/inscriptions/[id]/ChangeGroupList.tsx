@@ -1,4 +1,5 @@
 import React from "react";
+import {useTranslations} from "next-intl";
 import type {ChangeGroup} from "@/app/lib/eventDataDiffPresentation";
 
 interface ChangeGroupListProps {
@@ -7,8 +8,10 @@ interface ChangeGroupListProps {
   linkLabel?: string;
 }
 
-// One block per origin (event, contact, race), one line per change: "Label : old → new".
-export const ChangeGroupList = ({groups, linkLabel}: ChangeGroupListProps) => (
+// One block per origin (event, contact, race); for each change its label, then "Before" and "After" on two lines.
+export const ChangeGroupList = ({groups, linkLabel}: ChangeGroupListProps) => {
+  const t = useTranslations("modals.updateEvent.groups");
+  return (
   <div className="space-y-3">
     {groups.map((group) => (
       <div key={group.id}>
@@ -30,21 +33,26 @@ export const ChangeGroupList = ({groups, linkLabel}: ChangeGroupListProps) => (
             </a>
           )}
         </div>
-        <ul className="mt-1 space-y-1">
+        <ul className="mt-1 space-y-2">
           {group.changes.map((change) => (
             <li
               key={`${change.key}-${change.oldValue}-${change.newValue}`}
               className="text-sm text-slate-700 break-words"
             >
-              <span className="font-medium">{change.label}</span>
-              <span> : </span>
-              <span className="text-red-700 line-through">{change.oldValue}</span>
-              <span className="mx-1 text-slate-400">→</span>
-              <span className="font-semibold text-green-700">{change.newValue}</span>
+              <div className="font-medium">{change.label}</div>
+              <div className="ml-3">
+                <span className="text-slate-500">{t("before")} : </span>
+                <span className="text-red-700">{change.oldValue}</span>
+              </div>
+              <div className="ml-3">
+                <span className="text-slate-500">{t("after")} : </span>
+                <span className="font-semibold text-green-700">{change.newValue}</span>
+              </div>
             </li>
           ))}
         </ul>
       </div>
     ))}
   </div>
-);
+  );
+};

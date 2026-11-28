@@ -157,19 +157,27 @@ describe("getImportantEventDataChanges", () => {
     expect(changes).toEqual([]);
   });
 
-  it("warns when a race is cancelled, moved, or the entry email changes", () => {
+  it("warns only about days, discipline, place, gender, codex or a cancelled race", () => {
     const changes = getImportantEventDataChanges(
       event(),
       event({
         contactInformation: {emailEntries: "new@example.com"},
-        competitions: [race({isCancelled: true, date: "2026-11-22"})],
+        competitions: [
+          race({
+            isCancelled: true,
+            date: "2026-11-22",
+            times: ["2026-11-22T09:00:00+00:00"],
+            comment: "New bib draw",
+            status: "Changed",
+          }),
+        ],
       }),
       labels
     );
-    const fields = changes.map((c) => c.field);
-    expect(fields).toContain("Contact - emailEntries");
-    expect(fields).toContain("Competition 1 (Giant Slalom) - isCancelled");
-    expect(fields).toContain("Competition 1 (Giant Slalom) - date");
+    expect(changes.map((c) => c.field)).toEqual([
+      "Competition 1 (Giant Slalom) - date",
+      "Competition 1 (Giant Slalom) - isCancelled",
+    ]);
   });
 
   it("does not warn about training (TRA) races that are never stored", () => {

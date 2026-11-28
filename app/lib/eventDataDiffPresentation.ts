@@ -27,8 +27,28 @@ export type PresentationLabels = {
 const DATE_KEYS = new Set(["startDate", "endDate", "date"]);
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 
-// Dates arrive from the FIS as yyyy-MM-dd; they are shown as dd/MM/yyyy.
+const TIME_KEYS = new Set(["times", "schedule.startTime"]);
+// FIS start times: "2026-12-02T08:30:00+00:00". The FIS writes the local time of the race with a "+00:00"
+// suffix, so the hour is read as is (as on the event page), without any time-zone conversion.
+const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
+
+// "2026-12-02T08:30:00+00:00, 2026-12-02T10:45:00+00:00" -> "02/12/2026 08:30, 10:45" (the date written once
+// when all the times share it). Anything that is not a list of such times is returned unchanged.
+const formatTimes = (value: string): string => {
+  const parts = value.split(",").map((part) => part.trim().match(ISO_DATE_TIME));
+  if (parts.length === 0 || parts.some((part) => !part)) return value;
+  const times = parts as RegExpMatchArray[];
+  const day = (m: RegExpMatchArray) => `${m[3]}/${m[2]}/${m[1]}`;
+  const hour = (m: RegExpMatchArray) => `${m[4]}:${m[5]}`;
+  const sameDay = times.every((m) => day(m) === day(times[0]));
+  return sameDay
+    ? `${day(times[0])} ${times.map(hour).join(", ")}`
+    : times.map((m) => `${day(m)} ${hour(m)}`).join(", ");
+};
+
+// Dates arrive from the FIS as yyyy-MM-dd; they are shown as dd/MM/yyyy. Start times as dd/MM/yyyy HH:mm.
 export const formatChangeValue = (key: string, value: string): string => {
+  if (TIME_KEYS.has(key)) return formatTimes(value);
   if (!DATE_KEYS.has(key)) return value;
   const match = value.match(ISO_DATE);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
