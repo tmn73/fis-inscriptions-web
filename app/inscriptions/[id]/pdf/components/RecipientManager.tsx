@@ -32,6 +32,7 @@ type RecipientManagerProps = {
   inscriptionId: string;
   emailSentAt?: Date | null;
   eventData: any; // Competition type
+  needsNjrMenQuota?: boolean; // NJR hommes au-delà du quota régulier
 };
 
 // Email constants will be loaded dynamically from organization config
@@ -72,6 +73,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   inscriptionId,
   emailSentAt,
   eventData,
+  needsNjrMenQuota = false,
 }) => {
   const t = useTranslations("inscriptionDetail.pdf.recipientManager");
   const queryClient = useQueryClient();
@@ -138,7 +140,11 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
         .join("/") || "FIS";
 
       const needsQuota = eventData.categoryCodes?.some((c: string) => ["NC", "NJC"].includes(c)) ?? false;
-      const actionWord = needsQuota ? "quota request" : "entries";
+      const actionWord = needsQuota
+        ? "quota request"
+        : needsNjrMenQuota
+          ? "additional quota request"
+          : "entries";
 
       let subjectLine = `French 🇫🇷 ${subjectGender} ${actionWord} for ${shortDate} ➞ ${place} ${nation} - ${raceType}`
         .replace(/ +/g, " ")
@@ -152,7 +158,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
 
       setEmailSubject(subjectLine);
     }
-  }, [eventData, gender, emailSentAt]);
+  }, [eventData, gender, emailSentAt, needsNjrMenQuota]);
 
   const {data: organization} = useOrganization();
 

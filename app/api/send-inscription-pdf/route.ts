@@ -6,6 +6,12 @@ import {and, eq} from "drizzle-orm";
 // Removed date-fns import - using native JS instead
 import {selectNotDeleted} from "@/lib/soft-delete";
 import {getUserOrganizationCode} from "@/app/lib/getUserOrganization";
+import {
+  buildNjrMenQuotaRequestHtml,
+  getNjrMenQuota,
+  NJR_MEN_MAX_QUOTA,
+  type NjrMenQuota,
+} from "@/app/lib/njrMenQuota";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +109,38 @@ export async function POST(request: Request) {
               )
         );
       competitorCount = new Set(competitorRows.map((r: { competitorid: number }) => r.competitorid)).size;
+    }
+
+    // NJR hommes : au-delà du quota régulier, l'email devient une demande de places
+    let njrMenQuota: NjrMenQuota | null = null;
+    if (!needsQuota && gender === "M" && (eventData.categoryCodes ?? []).includes("NJR")) {
+      const entries = await db
+        .select({
+          competitorId: competitorsTable.competitorid,
+          codexNumber: inscriptionCompetitors.codexNumber,
+          gender: competitorsTable.gender,
+        })
+        .from(inscriptionCompetitors)
+        .innerJoin(
+          competitorsTable,
+          eq(inscriptionCompetitors.competitorId, competitorsTable.competitorid)
+        )
+        .where(
+          selectNotDeleted(
+            inscriptionCompetitors,
+            eq(inscriptionCompetitors.inscriptionId, Number(inscriptionId))
+          )
+        );
+      njrMenQuota = getNjrMenQuota(eventData.competitions, entries);
+
+      if (njrMenQuota.exceedsMaximum) {
+        return NextResponse.json(
+          {
+            error: `Email non envoyé : ${njrMenQuota.maxCount} hommes inscrits sur une même course NJR, le maximum est ${NJR_MEN_MAX_QUOTA}.`,
+          },
+          {status: 400}
+        );
+      }
     }
 
     // pdfFile est un Blob (File)
@@ -218,12 +256,37 @@ export async function POST(request: Request) {
         </div>
       `;
 
+    const njrMenQuotaHtml = njrMenQuota?.needsRequest
+      ? `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f5f6f7; padding: 24px; color: #222;">
+          <p style="font-size: 18px; margin-bottom: 18px;">Dear Ski Friends,</p>
+          ${buildNjrMenQuotaRequestHtml(njrMenQuota)}
+          <p style="font-size: 16px; margin-bottom: 18px;">
+            Please find attached our entries for the following races:
+          </p>
+          <ul style="margin-bottom: 18px;">
+            <li style="font-size: 16px;">
+              <a style="color: #1976d2; text-decoration: underline;" href="${baseUrl}/inscriptions/${inscriptionId}">${shortDate}</a>
+              ➞ ${place} ${nation}-${raceType}
+            </li>
+          </ul>
+          <p style="font-size: 16px; margin-bottom: 18px;">
+            Could you please <b><a style="color: #1976d2; text-decoration: underline;" href="mailto:${to.join(",")}?subject=Re:%20${encodeURIComponent(subjectLine)}">reply to all</a></b> to let us know whether you can accept this request?
+          </p>
+          <p style="font-size: 16px;">Thank you very much.</p>
+          <div style="text-align: center; margin-top: 32px;">
+            <img src="${signatureUrl}" alt="${organizationData.name} Team Email Signature" ${signatureImgAttrs} />
+          </div>
+        </div>
+      `
+      : null;
+
     const resend = getResendClient();
     const {data, error: emailError} = await resend.emails.send({
       from: fromEmail,
       to: to,
       subject: subjectLine,
-      html: needsQuota ? ncQuotaHtml : standardHtml,
+      html: needsQuota ? ncQuotaHtml : (njrMenQuotaHtml ?? standardHtml),
       attachments: [
         {
           filename: `${shortDate} ➞ ${place} ${nation}-${raceType}-${subjectGender}.pdf`

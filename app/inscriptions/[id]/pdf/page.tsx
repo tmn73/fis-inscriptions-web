@@ -19,6 +19,7 @@ import {clerkClient, auth} from "@clerk/nextjs/server";
 import type {User} from "@clerk/nextjs/server";
 import type {Competition, CompetitionItem} from "@/app/types";
 import {getGenderStatus} from "@/app/lib/genderStatus";
+import {getNjrMenQuota} from "@/app/lib/njrMenQuota";
 import {getTranslations} from "next-intl/server";
 import {getOrganization} from "@/app/lib/getUserOrganization";
 
@@ -131,6 +132,17 @@ export default async function PdfPage({
     : filteredCompetitors.length > 0
       ? (filteredCompetitors[0].gender as "M" | "W")
       : "M";
+
+  const needsNjrMenQuota =
+    raceGender === "M" &&
+    getNjrMenQuota(
+      eventData.competitions,
+      rawCompetitors.map((row) => ({
+        competitorId: row.competitors.competitorid,
+        codexNumber: row.inscriptionCompetitors.codexNumber,
+        gender: row.competitors.gender,
+      }))
+    ).needsRequest;
 
   // Filter coaches by gender - show coaches for this gender or coaches for "both"
   const filteredCoaches = coaches.filter((coach: typeof coaches[0]) => 
@@ -435,6 +447,7 @@ export default async function PdfPage({
         inscriptionId={id}
         emailSentAt={getGenderStatus(inscription, raceGender).emailSentAt}
         eventData={eventData}
+        needsNjrMenQuota={needsNjrMenQuota}
       />
     </div>
   );
