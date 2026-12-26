@@ -495,6 +495,14 @@
     },
     "pdf": {
       "recipientManager": {
+        "njrMenQuota": {
+          "info": "NJR hombres: {count} inscritos en una misma carrera (cuota regular: {quota}).",
+          "checkbox": "Ya he hecho una solicitud especial de cuota para esta carrera",
+          "places": "¿Cuántas plazas has solicitado en total?",
+          "standard": "✓ Se enviará el correo de inscripción normal.",
+          "request": "Se enviará el correo de solicitud de plazas adicionales.",
+          "blocked": "No se puede enviar: demasiados hombres inscritos para las plazas permitidas o solicitadas."
+        },
         "title": "Gestionar destinatarios y enviar PDF",
         "emailSubject": "Asunto del correo:",
         "emailSubjectPlaceholder": "Asunto del correo",

@@ -8,6 +8,7 @@ import {selectNotDeleted} from "@/lib/soft-delete";
 import {getUserOrganizationCode} from "@/app/lib/getUserOrganization";
 import {
   buildNjrMenQuotaRequestHtml,
+  getNjrMenEmailKind,
   getNjrMenQuota,
   NJR_MEN_MAX_QUOTA,
   type NjrMenQuota,
@@ -112,7 +113,15 @@ export async function POST(request: Request) {
     }
 
     // NJR hommes : au-delà du quota régulier, l'email devient une demande de places
-    let njrMenQuota: NjrMenQuota | null = null;
+    let njrMenRequest: NjrMenQuota | null = null;
+    const requestedPlacesRaw = formData.get("njrRequestedPlaces");
+    const requestedPlaces = requestedPlacesRaw ? Number(requestedPlacesRaw) : null;
+    if (requestedPlaces !== null && (!Number.isInteger(requestedPlaces) || requestedPlaces < 1)) {
+      return NextResponse.json(
+        {error: "Nombre de places demandées invalide."},
+        {status: 400}
+      );
+    }
     if (!needsQuota && gender === "M" && (eventData.categoryCodes ?? []).includes("NJR")) {
       const entries = await db
         .select({
@@ -131,12 +140,14 @@ export async function POST(request: Request) {
             eq(inscriptionCompetitors.inscriptionId, Number(inscriptionId))
           )
         );
-      njrMenQuota = getNjrMenQuota(eventData.competitions, entries);
+      const njrMenQuota = getNjrMenQuota(eventData.competitions, entries);
+      const emailKind = getNjrMenEmailKind(njrMenQuota.maxCount, requestedPlaces);
+      if (emailKind === "request") njrMenRequest = njrMenQuota;
 
-      if (njrMenQuota.exceedsMaximum) {
+      if (emailKind === "blocked") {
         return NextResponse.json(
           {
-            error: `Email non envoyé : ${njrMenQuota.maxCount} hommes inscrits sur une même course NJR, le maximum est ${NJR_MEN_MAX_QUOTA}.`,
+            error: `Email non envoyé : ${njrMenQuota.maxCount} hommes inscrits sur une même course NJR, ${requestedPlaces ? `pour ${requestedPlaces} places demandées` : `le maximum est ${NJR_MEN_MAX_QUOTA} sans demande spéciale de quota`}.`,
           },
           {status: 400}
         );
@@ -256,11 +267,11 @@ export async function POST(request: Request) {
         </div>
       `;
 
-    const njrMenQuotaHtml = njrMenQuota?.needsRequest
+    const njrMenQuotaHtml = njrMenRequest
       ? `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f5f6f7; padding: 24px; color: #222;">
           <p style="font-size: 18px; margin-bottom: 18px;">Dear Ski Friends,</p>
-          ${buildNjrMenQuotaRequestHtml(njrMenQuota)}
+          ${buildNjrMenQuotaRequestHtml(njrMenRequest)}
           <p style="font-size: 16px; margin-bottom: 18px;">
             Please find attached our entries for the following races:
           </p>

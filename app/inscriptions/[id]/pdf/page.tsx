@@ -133,16 +133,20 @@ export default async function PdfPage({
       ? (filteredCompetitors[0].gender as "M" | "W")
       : "M";
 
-  const needsNjrMenQuota =
-    raceGender === "M" &&
-    getNjrMenQuota(
+  const hasNationalChampionship = (eventData.categoryCodes ?? []).some((c) =>
+    ["NC", "NJC"].includes(c)
+  );
+  const njrMenCount =
+    raceGender !== "M" || hasNationalChampionship
+      ? 0
+      : getNjrMenQuota(
       eventData.competitions,
       rawCompetitors.map((row) => ({
         competitorId: row.competitors.competitorid,
         codexNumber: row.inscriptionCompetitors.codexNumber,
         gender: row.competitors.gender,
       }))
-    ).needsRequest;
+    ).maxCount;
 
   // Filter coaches by gender - show coaches for this gender or coaches for "both"
   const filteredCoaches = coaches.filter((coach: typeof coaches[0]) => 
@@ -447,7 +451,7 @@ export default async function PdfPage({
         inscriptionId={id}
         emailSentAt={getGenderStatus(inscription, raceGender).emailSentAt}
         eventData={eventData}
-        needsNjrMenQuota={needsNjrMenQuota}
+        njrMenCount={njrMenCount}
       />
     </div>
   );

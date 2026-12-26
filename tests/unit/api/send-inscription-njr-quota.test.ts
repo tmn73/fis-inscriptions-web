@@ -18,7 +18,7 @@ const entries = (n: number, codex: number, gender = "M", from = 0) =>
     competitorId: from + i, competitorid: from + i, codexNumber: String(codex), gender,
   }));
 
-async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typeof entries>, gender = "M") {
+async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typeof entries>, gender = "M", requested?: string) {
   const eventData = {
     startDate: "2027-01-10", endDate: "2027-01-11", place: "Bardonecchia", placeNationCode: "ITA",
     categoryCodes: [...new Set(competitions.map((c) => c.categoryCode))],
@@ -32,6 +32,7 @@ async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typ
   const form = new Map<string, unknown>([
     ["pdf", {arrayBuffer: async () => new ArrayBuffer(8)}],
     ["to", '["org@x.test"]'], ["inscriptionId", "1"], ["subject", "S"], ["gender", gender],
+    ["njrRequestedPlaces", requested ?? null],
   ]);
   const response = await POST({formData: async () => form} as unknown as Request);
   return {status: response.status, body: await response.json(), html: send.mock.calls[0]?.[0].html as string | undefined};
@@ -64,6 +65,27 @@ describe("Email NJR hommes au-delà du quota", () => {
     expect(status).toBe(400);
     expect(body.error).toContain("maximum est 10");
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("envoie l'email normal si la demande préalable couvre les inscrits", async () => {
+    for (const [men, places] of [[8, "10"], [10, "10"], [14, "15"], [20, "20"]] as const) {
+      send.mockClear();
+      const {status, html} = await run([race(1)], entries(men, 1), "M", places);
+      expect(status).toBe(200);
+      expect(html).toContain("Dear Ski Friend,");
+      expect(html).not.toContain("additional place");
+    }
+  });
+
+  it("ne se contente pas d'une demande préalable insuffisante", async () => {
+    expect((await run([race(1)], entries(9, 1), "M", "7")).html).toContain("4 additional places");
+    send.mockClear();
+    expect((await run([race(1)], entries(16, 1), "M", "15")).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuse un nombre de places invalide", async () => {
+    expect((await run([race(1)], entries(8, 1), "M", "abc")).status).toBe(400);
   });
 
   it("compte par course, pas sur tout le séjour", async () => {

@@ -491,6 +491,14 @@
     },
     "pdf": {
       "recipientManager": {
+        "njrMenQuota": {
+          "info": "NJR hommes : {count} inscrits sur une même course (quota régulier : {quota}).",
+          "checkbox": "J'ai déjà fait une demande spéciale de quota pour cette course",
+          "places": "Combien de places as-tu demandées au total ?",
+          "standard": "✓ L'email normal d'inscription sera envoyé.",
+          "request": "L'email de demande de places supplémentaires sera envoyé.",
+          "blocked": "Envoi impossible : trop d'hommes inscrits par rapport aux places autorisées ou demandées."
+        },
         "title": "Gérer les destinataires et envoyer le PDF",
         "emailSubject": "Sujet de l'email :",
         "emailSubjectPlaceholder": "Sujet de l'email",

@@ -491,6 +491,14 @@
     },
     "pdf": {
       "recipientManager": {
+        "njrMenQuota": {
+          "info": "NJR men: {count} entered in the same race (regular quota: {quota}).",
+          "checkbox": "I have already made a special quota request for this race",
+          "places": "How many places did you request in total?",
+          "standard": "✓ The normal entry email will be sent.",
+          "request": "The additional places request email will be sent.",
+          "blocked": "Cannot send: too many men entered for the places allowed or requested."
+        },
         "title": "Manage recipients and send PDF",
         "emailSubject": "Email subject:",
         "emailSubjectPlaceholder": "Email subject",

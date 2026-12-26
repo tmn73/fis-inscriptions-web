@@ -6,6 +6,8 @@ import {useQueryClient} from "@tanstack/react-query";
 import {BrowserWarning, detectBrowser} from "./BrowserWarning";
 import {useOrganization} from "@/hooks/useOrganization";
 import {useTranslations} from "next-intl";
+import {getNjrMenEmailKind, NJR_MEN_REGULAR_QUOTA} from "@/app/lib/njrMenQuota";
+import {NjrMenQuotaField} from "./NjrMenQuotaField";
 
 export type Recipient = {
   email: string;
@@ -32,7 +34,7 @@ type RecipientManagerProps = {
   inscriptionId: string;
   emailSentAt?: Date | null;
   eventData: any; // Competition type
-  needsNjrMenQuota?: boolean; // NJR hommes au-delà du quota régulier
+  njrMenCount?: number; // Plus grand nombre d'hommes sur une même course NJR
 };
 
 // Email constants will be loaded dynamically from organization config
@@ -73,7 +75,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   inscriptionId,
   emailSentAt,
   eventData,
-  needsNjrMenQuota = false,
+  njrMenCount = 0,
 }) => {
   const t = useTranslations("inscriptionDetail.pdf.recipientManager");
   const queryClient = useQueryClient();
@@ -84,6 +86,15 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   const [newEmail, setNewEmail] = useState<string>("");
   const [emailError, setEmailError] = useState<string>("");
   const [emailSubject, setEmailSubject] = useState<string>("");
+
+  // Demande spéciale de quota faite au préalable (NJR hommes)
+  const [hasQuotaRequest, setHasQuotaRequest] = useState(false);
+  const [requestedPlaces, setRequestedPlaces] = useState("");
+  const njrMenEmailKind = getNjrMenEmailKind(
+    njrMenCount,
+    hasQuotaRequest && requestedPlaces ? Number(requestedPlaces) : null
+  );
+  const needsNjrMenQuota = njrMenEmailKind === "request";
 
   // State for API call UI feedback
   const [isSending, setIsSending] = useState(false);
@@ -390,6 +401,9 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
       formData.append("inscriptionId", inscriptionId);
       formData.append("subject", emailSubject);
       if (gender) formData.append("gender", gender);
+      if (hasQuotaRequest && requestedPlaces) {
+        formData.append("njrRequestedPlaces", requestedPlaces);
+      }
 
       const response = await fetch("/api/send-inscription-pdf", {
         method: "POST",
@@ -496,6 +510,18 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
           handleSendPdf();
         }}
       >
+        {njrMenCount > NJR_MEN_REGULAR_QUOTA && (
+          <NjrMenQuotaField
+            menCount={njrMenCount}
+            emailKind={njrMenEmailKind}
+            hasRequest={hasQuotaRequest}
+            onHasRequestChange={setHasQuotaRequest}
+            requestedPlaces={requestedPlaces}
+            onRequestedPlacesChange={setRequestedPlaces}
+            disabled={isSending}
+          />
+        )}
+
         {/* Email Subject Field */}
         <div className="mb-4">
           <label
