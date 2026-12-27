@@ -491,6 +491,22 @@
     },
     "pdf": {
       "recipientManager": {
+        "emailPreview": {
+          "button": "Aperçu de l'email",
+          "refresh": "Actualiser l'aperçu",
+          "close": "Fermer l'aperçu",
+          "reset": "Revenir au texte d'origine",
+          "loading": "Préparation de l'aperçu…",
+          "title": "Aperçu de l'email",
+          "from": "De :",
+          "to": "À :",
+          "subject": "Objet :",
+          "attachment": "Pièce jointe : le PDF des inscriptions",
+          "editHint": "Vous pouvez modifier le texte directement ci-dessous avant l'envoi.",
+          "edited": "Texte modifié : c'est cette version qui sera envoyée.",
+          "staleEdited": "Les destinataires ou le quota ont changé depuis l'aperçu : votre texte modifié n'est pas mis à jour (lien « reply to all » compris). Revenez au texte d'origine si besoin.",
+          "error": "Aperçu impossible : {message}"
+        },
         "njrMenQuota": {
           "info": "NJR hommes : {count} inscrits sur une même course (quota régulier : {quota}).",
           "checkbox": "J'ai déjà fait une demande spéciale de quota pour cette course",

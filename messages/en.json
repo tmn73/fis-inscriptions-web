@@ -491,6 +491,22 @@
     },
     "pdf": {
       "recipientManager": {
+        "emailPreview": {
+          "button": "Email preview",
+          "refresh": "Refresh preview",
+          "close": "Close preview",
+          "reset": "Restore original text",
+          "loading": "Preparing preview…",
+          "title": "Email preview",
+          "from": "From:",
+          "to": "To:",
+          "subject": "Subject:",
+          "attachment": "Attachment: the entries PDF",
+          "editHint": "You can edit the text directly below before sending.",
+          "edited": "Text edited: this version will be sent.",
+          "staleEdited": "Recipients or quota changed since the preview: your edited text is not updated (including the “reply to all” link). Restore the original text if needed.",
+          "error": "Preview failed: {message}"
+        },
         "njrMenQuota": {
           "info": "NJR men: {count} entered in the same race (regular quota: {quota}).",
           "checkbox": "I have already made a special quota request for this race",

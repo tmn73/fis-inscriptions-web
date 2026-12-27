@@ -491,6 +491,22 @@
     },
     "pdf": {
       "recipientManager": {
+        "emailPreview": {
+          "button": "Anteprima dell'email",
+          "refresh": "Aggiorna l'anteprima",
+          "close": "Chiudi l'anteprima",
+          "reset": "Ripristina il testo originale",
+          "loading": "Preparazione dell'anteprima…",
+          "title": "Anteprima dell'email",
+          "from": "Da:",
+          "to": "A:",
+          "subject": "Oggetto:",
+          "attachment": "Allegato: il PDF delle iscrizioni",
+          "editHint": "Puoi modificare il testo direttamente qui sotto prima dell'invio.",
+          "edited": "Testo modificato: verrà inviata questa versione.",
+          "staleEdited": "Destinatari o quota modificati dopo l'anteprima: il testo modificato non viene aggiornato. Ripristina il testo originale se necessario.",
+          "error": "Anteprima impossibile: {message}"
+        },
         "njrMenQuota": {
           "info": "NJR uomini: {count} iscritti alla stessa gara (quota regolare: {quota}).",
           "checkbox": "Ho già fatto una richiesta speciale di quota per questa gara",

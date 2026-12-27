@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useState, useEffect, useMemo} from "react";
+import React, {useState, useEffect, useMemo, useRef, useCallback} from "react";
 import {toast} from "@/components/ui/use-toast";
 import {useQueryClient} from "@tanstack/react-query";
 import {BrowserWarning, detectBrowser} from "./BrowserWarning";
@@ -327,6 +327,76 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
     });
   };
 
+  // --- Aperçu de l'email, modifiable avant l'envoi (27/12/2026) ---
+  const selectedEmailList = useMemo(
+    () => Object.entries(selectedRecipients).filter(([, isSelected]) => isSelected).map(([email]) => email),
+    [selectedRecipients]
+  );
+  // Ce qui change le texte prévu : destinataires (lien « reply to all »), sujet, demande de quota NJR
+  const previewKey = JSON.stringify([selectedEmailList, emailSubject, gender, hasQuotaRequest, requestedPlaces]);
+  const [preview, setPreview] = useState<{html: string; from: string; to: string[]; subject: string} | null>(null);
+  const [previewBuiltFor, setPreviewBuiltFor] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const [previewEdited, setPreviewEdited] = useState(false);
+  const [previewVersion, setPreviewVersion] = useState(0); // recharge le cadre même si le texte est identique
+  const previewFrame = useRef<HTMLIFrameElement>(null);
+
+  const appendEmailFields = useCallback((formData: FormData) => {
+    formData.append("to", JSON.stringify(selectedEmailList));
+    formData.append("inscriptionId", inscriptionId);
+    formData.append("subject", emailSubject);
+    if (gender) formData.append("gender", gender);
+    if (hasQuotaRequest && requestedPlaces) formData.append("njrRequestedPlaces", requestedPlaces);
+  }, [selectedEmailList, inscriptionId, emailSubject, gender, hasQuotaRequest, requestedPlaces]);
+
+  const loadPreview = useCallback(async () => {
+    if (selectedEmailList.length === 0) {
+      setPreviewError(t("errors.selectRecipient"));
+      return;
+    }
+    setPreviewLoading(true);
+    setPreviewError("");
+    try {
+      const formData = new FormData();
+      appendEmailFields(formData);
+      formData.append("preview", "1");
+      const response = await fetch("/api/send-inscription-pdf", {method: "POST", body: formData});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || result.details || t("errors.unknownError"));
+      setPreview(result);
+      setPreviewVersion((v) => v + 1);
+      setPreviewEdited(false);
+      setPreviewBuiltFor(previewKey);
+    } catch (error: unknown) {
+      setPreviewError(t("emailPreview.error", {message: error instanceof Error ? error.message : String(error)}));
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, [selectedEmailList, appendEmailFields, previewKey, t]);
+
+  // Texte non modifié : l'aperçu suit les changements (destinataires, sujet, quota)
+  useEffect(() => {
+    if (preview && !previewEdited && !previewLoading && previewBuiltFor !== previewKey && selectedEmailList.length > 0) {
+      const timer = setTimeout(loadPreview, 400);
+      return () => clearTimeout(timer);
+    }
+  }, [preview, previewEdited, previewLoading, previewBuiltFor, previewKey, selectedEmailList.length, loadPreview]);
+
+  // L'email est affiché dans un cadre isolé de la page, rendu modifiable
+  const onPreviewLoad = () => {
+    const frame = previewFrame.current;
+    const doc = frame?.contentDocument;
+    if (!frame || !doc?.body) return;
+    doc.body.contentEditable = "true";
+    doc.body.style.margin = "0";
+    const fit = () => { frame.style.height = `${doc.documentElement.scrollHeight + 4}px`; };
+    fit();
+    doc.body.addEventListener("input", () => { setPreviewEdited(true); fit(); });
+    doc.querySelectorAll("img").forEach((img) => img.addEventListener("load", fit));
+  };
+  const editedHtml = () => (previewEdited ? previewFrame.current?.contentDocument?.body?.innerHTML ?? null : null);
+
   const handleSendPdf = async () => {
     const element = document.getElementById("pdf-content");
     if (!element) return;
@@ -397,13 +467,10 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
         return;
       }
       formData.append("pdf", pdfBlob, "inscription.pdf");
-      formData.append("to", JSON.stringify(selectedEmails));
-      formData.append("inscriptionId", inscriptionId);
-      formData.append("subject", emailSubject);
-      if (gender) formData.append("gender", gender);
-      if (hasQuotaRequest && requestedPlaces) {
-        formData.append("njrRequestedPlaces", requestedPlaces);
-      }
+      appendEmailFields(formData);
+      // Texte modifié dans l'aperçu : c'est lui qui est envoyé
+      const customHtml = editedHtml();
+      if (customHtml) formData.append("customHtml", customHtml);
 
       const response = await fetch("/api/send-inscription-pdf", {
         method: "POST",
@@ -434,6 +501,8 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
         message: t("toasts.success", { emailId: result.emailId || "N/A" }),
         type: "success",
       });
+      setPreview(null);
+      setPreviewEdited(false);
 
       // Invalide les caches React Query pour mettre à jour l'interface
       await queryClient.invalidateQueries({
@@ -644,6 +713,70 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
           </div>
           {emailError && (
             <p className="mt-1 text-xs text-red-600">{emailError}</p>
+          )}
+        </div>
+
+        {/* Aperçu de l'email, modifiable avant l'envoi */}
+        <div className="mt-6 pt-4 border-t border-gray-200">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={loadPreview}
+              disabled={isSending || previewLoading}
+              className="px-4 py-2 border border-blue-600 text-blue-700 font-semibold rounded-md hover:bg-blue-50 disabled:opacity-50 cursor-pointer"
+            >
+              {previewLoading ? t("emailPreview.loading") : preview ? t("emailPreview.refresh") : t("emailPreview.button")}
+            </button>
+            {preview && (
+              <>
+                {previewEdited && (
+                  <button
+                    type="button"
+                    onClick={loadPreview}
+                    disabled={isSending || previewLoading}
+                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+                  >
+                    {t("emailPreview.reset")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => { setPreview(null); setPreviewEdited(false); }}
+                  disabled={isSending}
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+                >
+                  {t("emailPreview.close")}
+                </button>
+              </>
+            )}
+          </div>
+          {previewError && <p className="mt-2 text-sm text-red-600">{previewError}</p>}
+          {preview && (
+            <div className="mt-3 border border-gray-300 rounded-lg overflow-hidden">
+              <div className="bg-gray-50 px-4 py-3 text-sm space-y-1 border-b border-gray-200">
+                <p className="font-semibold">{t("emailPreview.title")}</p>
+                <p><span className="text-gray-500">{t("emailPreview.from")}</span> {preview.from}</p>
+                <p><span className="text-gray-500">{t("emailPreview.to")}</span> {preview.to.join(", ")}</p>
+                <p><span className="text-gray-500">{t("emailPreview.subject")}</span> {preview.subject}</p>
+                <p className="text-gray-500">📎 {t("emailPreview.attachment")}</p>
+              </div>
+              <p className={`px-4 py-2 text-xs ${previewEdited ? "bg-amber-50 text-amber-800 font-semibold" : "text-gray-500"}`}>
+                {previewEdited ? t("emailPreview.edited") : t("emailPreview.editHint")}
+              </p>
+              {previewEdited && previewBuiltFor !== previewKey && (
+                <p className="px-4 py-2 text-xs bg-red-50 text-red-700">{t("emailPreview.staleEdited")}</p>
+              )}
+              <iframe
+                key={previewVersion}
+                ref={previewFrame}
+                title={t("emailPreview.title")}
+                sandbox="allow-same-origin"
+                srcDoc={`<!doctype html><html><head><meta charset="utf-8"></head><body>${preview.html}</body></html>`}
+                onLoad={onPreviewLoad}
+                className="w-full block bg-white"
+                style={{height: 600, border: 0}}
+              />
+            </div>
           )}
         </div>
 

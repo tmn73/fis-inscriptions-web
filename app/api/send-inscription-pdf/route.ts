@@ -34,8 +34,16 @@ export async function POST(request: Request) {
     const inscriptionId = formData.get("inscriptionId") as string | null;
     const subject = formData.get("subject") as string | null;
     const gender = formData.get("gender") as string | null;
+    // Aperçu de l'email (27/12/2026) : renvoie le texte prévu sans rien envoyer (le PDF n'est pas nécessaire)
+    const preview = formData.get("preview") === "1";
+    // Texte de l'email modifié à la main dans l'aperçu : remplace le modèle
+    const customHtmlRaw = formData.get("customHtml");
+    const customHtml = typeof customHtmlRaw === "string" && customHtmlRaw.trim() ? customHtmlRaw : null;
+    if (customHtml && customHtml.length > 200000) {
+      return NextResponse.json({error: "Texte de l'email trop long."}, {status: 400});
+    }
 
-    if (!pdfFile || !toRaw || !inscriptionId || !subject) {
+    if ((!pdfFile && !preview) || !toRaw || !inscriptionId || !subject) {
       return NextResponse.json(
         {error: "Missing required fields: pdf, to, inscriptionId, subject"},
         {status: 400}
@@ -153,10 +161,6 @@ export async function POST(request: Request) {
         );
       }
     }
-
-    // pdfFile est un Blob (File)
-    const arrayBuffer = await (pdfFile as Blob).arrayBuffer();
-    const pdfAsBuffer = Buffer.from(arrayBuffer);
 
     // Use the subject provided by the frontend
     const subjectLine = subject;
@@ -292,12 +296,21 @@ export async function POST(request: Request) {
       `
       : null;
 
+    const templateHtml = needsQuota ? ncQuotaHtml : (njrMenQuotaHtml ?? standardHtml);
+    if (preview) {
+      return NextResponse.json({html: templateHtml, from: fromEmail, to, subject: subjectLine});
+    }
+
+    // pdfFile est un Blob (File)
+    const arrayBuffer = await (pdfFile as Blob).arrayBuffer();
+    const pdfAsBuffer = Buffer.from(arrayBuffer);
+
     const resend = getResendClient();
     const {data, error: emailError} = await resend.emails.send({
       from: fromEmail,
       to: to,
       subject: subjectLine,
-      html: needsQuota ? ncQuotaHtml : (njrMenQuotaHtml ?? standardHtml),
+      html: customHtml ?? templateHtml,
       attachments: [
         {
           filename: `${shortDate} ➞ ${place} ${nation}-${raceType}-${subjectGender}.pdf`

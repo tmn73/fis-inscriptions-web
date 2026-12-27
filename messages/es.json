@@ -495,6 +495,22 @@
     },
     "pdf": {
       "recipientManager": {
+        "emailPreview": {
+          "button": "Vista previa del email",
+          "refresh": "Actualizar la vista previa",
+          "close": "Cerrar la vista previa",
+          "reset": "Restaurar el texto original",
+          "loading": "Preparando la vista previa…",
+          "title": "Vista previa del email",
+          "from": "De:",
+          "to": "Para:",
+          "subject": "Asunto:",
+          "attachment": "Adjunto: el PDF de inscripciones",
+          "editHint": "Puede modificar el texto directamente abajo antes de enviarlo.",
+          "edited": "Texto modificado: se enviará esta versión.",
+          "staleEdited": "Los destinatarios o el cupo han cambiado desde la vista previa: su texto modificado no se actualiza. Restaure el texto original si es necesario.",
+          "error": "Vista previa imposible: {message}"
+        },
         "njrMenQuota": {
           "info": "NJR hombres: {count} inscritos en una misma carrera (cuota regular: {quota}).",
           "checkbox": "Ya he hecho una solicitud especial de cuota para esta carrera",
