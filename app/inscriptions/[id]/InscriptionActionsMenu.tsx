@@ -360,17 +360,17 @@ export function InscriptionActionsMenu({
                   <SelectItem value="validated" className="cursor-pointer">
                     {tStatus("validated")}
                   </SelectItem>
-                  <SelectItem value="email_sent" className="cursor-pointer">
-                    {tStatus("email_sent")}
+                  <SelectItem value="email_sent" className="cursor-pointer bg-green-100 focus:bg-green-200">
+                    <span className="font-medium text-green-800">{tStatus("email_sent")}</span>
                   </SelectItem>
                   <SelectItem value="cancelled" className="cursor-pointer">
                     {tStatus("cancelled")}
                   </SelectItem>
-                  <SelectItem value="refused" className="cursor-pointer">
-                    {tStatus("refused")}
+                  <SelectItem value="refused" className="cursor-pointer bg-red-100 focus:bg-red-200">
+                    <span className="font-medium text-red-800">{tStatus("refused")}</span>
                   </SelectItem>
-                  <SelectItem value="not_concerned" className="cursor-pointer">
-                    {tStatus("not_concerned")}
+                  <SelectItem value="not_concerned" className="cursor-pointer bg-orange-100 focus:bg-orange-200">
+                    <span className="font-medium text-orange-800">{tStatus("not_concerned")}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
