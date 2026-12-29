@@ -10,7 +10,6 @@ import {
   buildNjrMenQuotaRequestHtml,
   getNjrMenEmailKind,
   getNjrMenQuota,
-  NJR_MEN_MAX_QUOTA,
   type NjrMenQuota,
 } from "@/app/lib/njrMenQuota";
 
@@ -150,16 +149,7 @@ export async function POST(request: Request) {
         );
       const njrMenQuota = getNjrMenQuota(eventData.competitions, entries);
       const emailKind = getNjrMenEmailKind(njrMenQuota.maxCount, requestedPlaces);
-      if (emailKind === "request") njrMenRequest = njrMenQuota;
-
-      if (emailKind === "blocked") {
-        return NextResponse.json(
-          {
-            error: `Email non envoyé : ${njrMenQuota.maxCount} hommes inscrits sur une même course NJR, ${requestedPlaces ? `pour ${requestedPlaces} places demandées` : `le maximum est ${NJR_MEN_MAX_QUOTA} sans demande spéciale de quota`}.`,
-          },
-          {status: 400}
-        );
-      }
+      if (emailKind !== "standard") njrMenRequest = njrMenQuota;
     }
 
     // Use the subject provided by the frontend

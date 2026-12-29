@@ -18,7 +18,7 @@ const entries = (n: number, codex: number, gender = "M", from = 0) =>
     competitorId: from + i, competitorid: from + i, codexNumber: String(codex), gender,
   }));
 
-async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typeof entries>, gender = "M", requested?: string) {
+async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typeof entries>, gender = "M", requested?: string, extra: Record<string, string> = {}) {
   const eventData = {
     startDate: "2027-01-10", endDate: "2027-01-11", place: "Bardonecchia", placeNationCode: "ITA",
     categoryCodes: [...new Set(competitions.map((c) => c.categoryCode))],
@@ -32,7 +32,7 @@ async function run(competitions: ReturnType<typeof race>[], rows: ReturnType<typ
   const form = new Map<string, unknown>([
     ["pdf", {arrayBuffer: async () => new ArrayBuffer(8)}],
     ["to", '["org@x.test"]'], ["inscriptionId", "1"], ["subject", "S"], ["gender", gender],
-    ["njrRequestedPlaces", requested ?? null],
+    ["njrRequestedPlaces", requested ?? null], ...Object.entries(extra),
   ]);
   const response = await POST({formData: async () => form} as unknown as Request);
   return {status: response.status, body: await response.json(), html: send.mock.calls[0]?.[0].html as string | undefined};
@@ -60,11 +60,24 @@ describe("Email NJR hommes au-delà du quota", () => {
     expect(html).toContain("5 additional places");
   });
 
-  it("n'envoie rien au-delà de 10 hommes", async () => {
-    const {status, body} = await run([race(1)], entries(11, 1));
-    expect(status).toBe(400);
-    expect(body.error).toContain("maximum est 10");
+  it("envoie une demande de places au-delà de 10 hommes, sans demande préalable", async () => {
+    const {status, html} = await run([race(1)], entries(11, 1));
+    expect(status).toBe(200);
+    expect(html).toContain("<b>11 men</b>");
+    expect(html).toContain("6 additional places");
+  });
+
+  it("donne l'aperçu au-delà de 10 hommes sans rien envoyer", async () => {
+    const {status, body} = await run([race(1)], entries(11, 1), "M", undefined, {preview: "1"});
+    expect(status).toBe(200);
+    expect(body.html).toContain("<b>11 men</b>");
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("envoie le texte modifié dans l'aperçu au-delà de 10 hommes", async () => {
+    const {status, html} = await run([race(1)], entries(11, 1), "M", undefined, {customHtml: "<p>Texte modifié</p>"});
+    expect(status).toBe(200);
+    expect(html).toBe("<p>Texte modifié</p>");
   });
 
   it("envoie l'email normal si la demande préalable couvre les inscrits", async () => {
@@ -80,8 +93,7 @@ describe("Email NJR hommes au-delà du quota", () => {
   it("ne se contente pas d'une demande préalable insuffisante", async () => {
     expect((await run([race(1)], entries(9, 1), "M", "7")).html).toContain("4 additional places");
     send.mockClear();
-    expect((await run([race(1)], entries(16, 1), "M", "15")).status).toBe(400);
-    expect(send).not.toHaveBeenCalled();
+    expect((await run([race(1)], entries(16, 1), "M", "15")).html).toContain("<b>16 men</b>");
   });
 
   it("refuse un nombre de places invalide", async () => {

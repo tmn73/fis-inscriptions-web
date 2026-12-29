@@ -2,7 +2,7 @@ import type {CompetitionItem} from "@/app/types";
 
 /** Quota régulier par course NJR à l'étranger, hommes uniquement. */
 export const NJR_MEN_REGULAR_QUOTA = 5;
-/** Maximum sans demande spéciale de quota faite au préalable. */
+/** Au-delà, sans demande préalable suffisante : avertissement affiché, mais l'envoi reste possible. */
 export const NJR_MEN_MAX_QUOTA = 10;
 
 type Entry = {
@@ -29,10 +29,11 @@ export type NjrMenQuota = {
   maxCount: number;
 };
 
-export type NjrMenEmailKind = "standard" | "request" | "blocked";
+export type NjrMenEmailKind = "standard" | "request" | "overMax";
 
 /**
  * Email à envoyer selon le nombre d'hommes sur une même course NJR.
+ * "overMax" : même email que "request", avec un avertissement à l'écran.
  * `requestedPlaces` : total des places déjà demandées au préalable, sinon null.
  */
 export function getNjrMenEmailKind(
@@ -42,7 +43,7 @@ export function getNjrMenEmailKind(
   if (maxCount <= Math.max(NJR_MEN_REGULAR_QUOTA, requestedPlaces ?? 0)) {
     return "standard";
   }
-  return maxCount > NJR_MEN_MAX_QUOTA ? "blocked" : "request";
+  return maxCount > NJR_MEN_MAX_QUOTA ? "overMax" : "request";
 }
 
 /** Compte les hommes inscrits course par course (codex), jamais sur tout le séjour. */

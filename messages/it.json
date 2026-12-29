@@ -513,7 +513,7 @@
           "places": "Quanti posti hai richiesto in totale?",
           "standard": "✓ Verrà inviata la normale email di iscrizione.",
           "request": "Verrà inviata l'email di richiesta di posti aggiuntivi.",
-          "blocked": "Invio impossibile: troppi uomini iscritti rispetto ai posti consentiti o richiesti."
+          "overMax": "⚠️ Più uomini iscritti dei posti consentiti o richiesti. Verrà inviata l'email di richiesta di posti aggiuntivi: controlla l'anteprima prima dell'invio."
         },
         "title": "Gestisci i destinatari e invia il PDF",
         "emailSubject": "Oggetto dell'email:",

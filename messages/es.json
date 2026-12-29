@@ -517,7 +517,7 @@
           "places": "¿Cuántas plazas has solicitado en total?",
           "standard": "✓ Se enviará el correo de inscripción normal.",
           "request": "Se enviará el correo de solicitud de plazas adicionales.",
-          "blocked": "No se puede enviar: demasiados hombres inscritos para las plazas permitidas o solicitadas."
+          "overMax": "⚠️ Hay más hombres inscritos que plazas permitidas o solicitadas. Se enviará el correo de solicitud de plazas adicionales: revisa la vista previa antes de enviarlo."
         },
         "title": "Gestionar destinatarios y enviar PDF",
         "emailSubject": "Asunto del correo:",

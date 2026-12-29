@@ -67,7 +67,7 @@ export const NjrMenQuotaField: React.FC<NjrMenQuotaFieldProps> = ({
       {!waitingForPlaces && (
         <p
           className={`mt-3 text-sm font-medium ${
-            emailKind === "blocked"
+            emailKind === "overMax"
               ? "text-red-700"
               : emailKind === "request"
                 ? "text-amber-700"

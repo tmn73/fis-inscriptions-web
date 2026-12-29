@@ -94,7 +94,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
     njrMenCount,
     hasQuotaRequest && requestedPlaces ? Number(requestedPlaces) : null
   );
-  const needsNjrMenQuota = njrMenEmailKind === "request";
+  const needsNjrMenQuota = njrMenEmailKind !== "standard";
 
   // State for API call UI feedback
   const [isSending, setIsSending] = useState(false);

@@ -513,7 +513,7 @@
           "places": "How many places did you request in total?",
           "standard": "✓ The normal entry email will be sent.",
           "request": "The additional places request email will be sent.",
-          "blocked": "Cannot send: too many men entered for the places allowed or requested."
+          "overMax": "⚠️ More men entered than places allowed or requested. The additional places request email will be sent: check the preview before sending."
         },
         "title": "Manage recipients and send PDF",
         "emailSubject": "Email subject:",

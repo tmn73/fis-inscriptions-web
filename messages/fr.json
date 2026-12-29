@@ -513,7 +513,7 @@
           "places": "Combien de places as-tu demandées au total ?",
           "standard": "✓ L'email normal d'inscription sera envoyé.",
           "request": "L'email de demande de places supplémentaires sera envoyé.",
-          "blocked": "Envoi impossible : trop d'hommes inscrits par rapport aux places autorisées ou demandées."
+          "overMax": "⚠️ Plus d'hommes inscrits que de places autorisées ou demandées. L'email de demande de places supplémentaires sera envoyé : vérifie l'aperçu avant l'envoi."
         },
         "title": "Gérer les destinataires et envoyer le PDF",
         "emailSubject": "Sujet de l'email :",
