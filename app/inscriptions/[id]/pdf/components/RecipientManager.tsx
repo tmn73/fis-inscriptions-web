@@ -3,7 +3,6 @@
 import React, {useState, useEffect, useMemo, useRef, useCallback} from "react";
 import {toast} from "@/components/ui/use-toast";
 import {useQueryClient} from "@tanstack/react-query";
-import {BrowserWarning, detectBrowser} from "./BrowserWarning";
 import {useOrganization} from "@/hooks/useOrganization";
 import {useTranslations} from "next-intl";
 import {getNjrMenEmailKind, NJR_MEN_REGULAR_QUOTA} from "@/app/lib/njrMenQuota";
@@ -78,7 +77,6 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   njrMenCount = 0,
 }) => {
   const t = useTranslations("inscriptionDetail.pdf.recipientManager");
-  const tw = useTranslations("browserWarning");
   const queryClient = useQueryClient();
   const [selectedRecipients, setSelectedRecipients] = useState<
     Record<string, boolean>
@@ -103,13 +101,6 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
     message: string;
     type: "success" | "error";
   } | null>(null);
-
-  // Detect if user is on Chrome macOS
-  const [isChromeOnMac, setIsChromeOnMac] = useState(false);
-  useEffect(() => {
-    const browserInfo = detectBrowser();
-    setIsChromeOnMac(browserInfo.isChrome && browserInfo.isMac);
-  }, []);
 
   // Generate default email subject
   useEffect(() => {
@@ -443,16 +434,6 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
     return pdfBlob;
   };
 
-  // Test sans envoi (01/01/2027) : ouvre le PDF dans un nouvel onglet, pour vérifier le rendu dans Chrome sur Mac.
-  const handleTestPdf = async () => {
-    const element = document.getElementById("pdf-content");
-    if (!element) return;
-    const tab = window.open("", "_blank");
-    const blob = await buildPdfBlob(element);
-    const url = URL.createObjectURL(blob);
-    if (tab) tab.location.href = url; else window.location.href = url;
-  };
-
   const handleSendPdf = async () => {
     const element = document.getElementById("pdf-content");
     if (!element) return;
@@ -566,18 +547,6 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
       setIsSending(false);
     }
   };
-
-  if (isChromeOnMac) {
-    return (
-      <div className="print:hidden">
-        <BrowserWarning />
-        <button type="button" onClick={handleTestPdf}
-          className="px-4 py-2 border border-blue-600 text-blue-700 text-sm font-medium rounded hover:bg-blue-50 cursor-pointer">
-          {tw("testPdf")}
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="mt-6 p-4 border-t border-gray-200 print:hidden">
@@ -808,12 +777,10 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
         <div className="mt-6 text-right">
           <button
             type="submit"
-            disabled={isSending || allRecipients.length === 0 || isChromeOnMac}
+            disabled={isSending || allRecipients.length === 0}
             className="px-6 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:opacity-70 cursor-pointer"
           >
-            {isChromeOnMac
-              ? t("chromeDisabled")
-              : isSending
+            {isSending
                 ? t("sending")
                 : t("sendButton")}
           </button>
