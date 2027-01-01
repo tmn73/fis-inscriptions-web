@@ -525,6 +525,8 @@
         "add": "Add",
         "remove": "Remove",
         "sendButton": "Send PDF by Email",
+        "testButton": "🧪 Test send (only to me)",
+        "testButtonHelp": "Sends the PDF only to your address, subject [TEST], status unchanged",
         "sending": "Sending...",
         "chromeDisabled": "PDF disabled on Chrome macOS",
         "errors": {
@@ -541,7 +543,8 @@
           "sent": "Email sent!",
           "sentDescription": "The PDF has been successfully sent to recipients.",
           "error": "Error sending",
-          "success": "PDF sent successfully! Email ID: {emailId}"
+          "success": "PDF sent successfully! Email ID: {emailId}",
+          "testSent": "Test email sent to {email} (status unchanged)"
         },
         "reasons": {
           "customEmail": "Custom email",

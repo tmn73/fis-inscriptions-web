@@ -434,7 +434,8 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
     return pdfBlob;
   };
 
-  const handleSendPdf = async () => {
+  // test = envoi test (01/01/2027) : uniquement à l'utilisateur connecté, objet « [TEST] », statut inchangé.
+  const handleSendPdf = async (test = false) => {
     const element = document.getElementById("pdf-content");
     if (!element) return;
 
@@ -456,7 +457,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
       const selectedEmails = Object.entries(selectedRecipients)
         .filter(([, isSelected]) => isSelected)
         .map(([email]) => email);
-      if (selectedEmails.length === 0) {
+      if (selectedEmails.length === 0 && !test) {
         setSendStatus({
           message: t("errors.selectRecipient"),
           type: "error",
@@ -466,6 +467,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
       }
       formData.append("pdf", pdfBlob, "inscription.pdf");
       appendEmailFields(formData);
+      if (test) formData.append("test", "1");
       // Texte modifié dans l'aperçu : c'est lui qui est envoyé
       const customHtml = editedHtml();
       if (customHtml) formData.append("customHtml", customHtml);
@@ -494,6 +496,11 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
             extractMessage(result.error) ||
             t("errors.sendError")
         );
+      }
+      if (test) {
+        setSendStatus({message: t("toasts.testSent", {email: result.to || ""}), type: "success"});
+        toastInstance?.update?.({id: toastId, title: t("toasts.testSent", {email: result.to || ""}), open: true, duration: 8000, variant: "default"});
+        return;
       }
       setSendStatus({
         message: t("toasts.success", { emailId: result.emailId || "N/A" }),
@@ -774,7 +781,16 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
           )}
         </div>
 
-        <div className="mt-6 text-right">
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => handleSendPdf(true)}
+            disabled={isSending}
+            title={t("testButtonHelp")}
+            className="px-4 py-2 border border-blue-600 text-blue-700 font-semibold rounded-md hover:bg-blue-50 disabled:opacity-60 cursor-pointer"
+          >
+            {t("testButton")}
+          </button>
           <button
             type="submit"
             disabled={isSending || allRecipients.length === 0}

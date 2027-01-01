@@ -6,6 +6,7 @@ import {and, eq} from "drizzle-orm";
 // Removed date-fns import - using native JS instead
 import {selectNotDeleted} from "@/lib/soft-delete";
 import {getUserOrganizationCode} from "@/app/lib/getUserOrganization";
+import {currentUser} from "@clerk/nextjs/server";
 import {
   buildNjrMenQuotaRequestHtml,
   getNjrMenEmailKind,
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
     const gender = formData.get("gender") as string | null;
     // Aperçu de l'email (27/12/2026) : renvoie le texte prévu sans rien envoyer (le PDF n'est pas nécessaire)
     const preview = formData.get("preview") === "1";
+    // Envoi test (01/01/2027) : seulement à l'utilisateur connecté, objet « [TEST] », statut de l'inscription inchangé.
+    const test = formData.get("test") === "1";
     // Texte de l'email modifié à la main dans l'aperçu : remplace le modèle
     const customHtmlRaw = formData.get("customHtml");
     const customHtml = typeof customHtmlRaw === "string" && customHtmlRaw.trim() ? customHtmlRaw : null;
@@ -58,6 +61,15 @@ export async function POST(request: Request) {
         {error: "Invalid 'to' field: must be a JSON array of emails."},
         {status: 400}
       );
+    }
+
+    if (test) {
+      const user = await currentUser();
+      const email = user?.primaryEmailAddress?.emailAddress;
+      if (!email) {
+        return NextResponse.json({error: "Adresse e-mail de l'utilisateur introuvable pour l'envoi test."}, {status: 400});
+      }
+      to = [email];
     }
 
     // Récupérer les informations de l'inscription depuis la base de données (non supprimée)
@@ -153,7 +165,7 @@ export async function POST(request: Request) {
     }
 
     // Use the subject provided by the frontend
-    const subjectLine = subject;
+    const subjectLine = test ? `[TEST] ${subject.replace(/^\[UPDATE\]\s*/, "")}` : subject;
     
     // Extract gender information for email body and filename
     const isMen = gender === "M";
@@ -326,6 +338,10 @@ export async function POST(request: Request) {
         {error: "Failed to send email", details},
         {status: 500}
       );
+    }
+
+    if (test) {
+      return NextResponse.json({message: "Test email sent", emailId: data?.id, to: to[0], test: true});
     }
 
     // Update inscription status based on gender

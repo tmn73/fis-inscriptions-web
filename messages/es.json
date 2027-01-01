@@ -529,6 +529,8 @@
         "add": "Añadir",
         "remove": "Eliminar",
         "sendButton": "Enviar PDF por correo",
+        "testButton": "🧪 Envío de prueba (solo a mí)",
+        "testButtonHelp": "Envía el PDF solo a su dirección, asunto [TEST], sin cambiar el estado",
         "sending": "Enviando...",
         "chromeDisabled": "PDF deshabilitado en Chrome macOS",
         "errors": {
@@ -545,7 +547,8 @@
           "sent": "¡Correo enviado!",
           "sentDescription": "El PDF se ha enviado correctamente a los destinatarios.",
           "error": "Error al enviar",
-          "success": "¡PDF enviado con éxito! ID del correo: {emailId}"
+          "success": "¡PDF enviado con éxito! ID del correo: {emailId}",
+          "testSent": "Correo de prueba enviado a {email} (estado sin cambios)"
         },
         "reasons": {
           "customEmail": "Correo personalizado",
