@@ -747,7 +747,8 @@
     "recommended": "Consigliato:",
     "useSafari": "Usa Safari su Mac per una generazione del PDF ottimale",
     "orChrome": "Oppure usa Chrome su Windows/Linux",
-    "openSafari": "🧭 Apri in Safari"
+    "openSafari": "🧭 Apri in Safari",
+    "testPdf": "📄 Prova il PDF in Chrome (senza invio)"
   },
   "codexTabs": {
     "noCodex": "Nessun codex disponibile.",

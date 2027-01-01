@@ -78,6 +78,7 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   njrMenCount = 0,
 }) => {
   const t = useTranslations("inscriptionDetail.pdf.recipientManager");
+  const tw = useTranslations("browserWarning");
   const queryClient = useQueryClient();
   const [selectedRecipients, setSelectedRecipients] = useState<
     Record<string, boolean>
@@ -397,18 +398,8 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   };
   const editedHtml = () => (previewEdited ? previewFrame.current?.contentDocument?.body?.innerHTML ?? null : null);
 
-  const handleSendPdf = async () => {
-    const element = document.getElementById("pdf-content");
-    if (!element) return;
-
-    const toastInstance = toast({
-      title: t("toasts.sending"),
-      description: t("toasts.sendingDescription"),
-      open: true,
-      duration: 1000000, // très long
-    });
-    const toastId = toastInstance.id;
-
+  // Fabrique le PDF (photo de la page) : utilisé pour l'envoi et pour le test sans envoi.
+  const buildPdfBlob = async (element: HTMLElement): Promise<Blob> => {
     // Import dynamique pour éviter les erreurs de type
     const html2canvas = (await import("html2canvas-pro")).default;
     const jsPDF = (await import("jspdf")).default;
@@ -449,6 +440,32 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
 
     // Blob du PDF
     const pdfBlob = pdf.output("blob");
+    return pdfBlob;
+  };
+
+  // Test sans envoi (01/01/2027) : ouvre le PDF dans un nouvel onglet, pour vérifier le rendu dans Chrome sur Mac.
+  const handleTestPdf = async () => {
+    const element = document.getElementById("pdf-content");
+    if (!element) return;
+    const tab = window.open("", "_blank");
+    const blob = await buildPdfBlob(element);
+    const url = URL.createObjectURL(blob);
+    if (tab) tab.location.href = url; else window.location.href = url;
+  };
+
+  const handleSendPdf = async () => {
+    const element = document.getElementById("pdf-content");
+    if (!element) return;
+
+    const toastInstance = toast({
+      title: t("toasts.sending"),
+      description: t("toasts.sendingDescription"),
+      open: true,
+      duration: 1000000, // très long
+    });
+    const toastId = toastInstance.id;
+
+    const pdfBlob = await buildPdfBlob(element);
 
     setIsSending(true);
     setSendStatus(null);
@@ -551,7 +568,15 @@ export const RecipientManager: React.FC<RecipientManagerProps> = ({
   };
 
   if (isChromeOnMac) {
-    return <BrowserWarning />;
+    return (
+      <div className="print:hidden">
+        <BrowserWarning />
+        <button type="button" onClick={handleTestPdf}
+          className="px-4 py-2 border border-blue-600 text-blue-700 text-sm font-medium rounded hover:bg-blue-50 cursor-pointer">
+          {tw("testPdf")}
+        </button>
+      </div>
+    );
   }
 
   return (
